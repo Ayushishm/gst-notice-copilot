@@ -9,7 +9,7 @@ import {
   INITIAL_E_INVOICES,
   INITIAL_RETURNS,
 } from '../data/modulesData'
-import { reconcileITC } from '../utils/reconcile'
+import { reconcileITC, summarizeReconciledRows } from '../utils/reconcile'
 
 const NoticesContext = createContext(null)
 
@@ -39,7 +39,9 @@ export function NoticesProvider({ children }) {
     loadStoredJson(CHECKLIST_STORAGE_KEY, {})
   )
   const [approvalByNotice, setApprovalByNotice] = useState({})
+  const [caReviewByNotice, setCaReviewByNotice] = useState({})
   const [drc03ArnByNotice, setDrc03ArnByNotice] = useState({})
+  const [actionOverrides, setActionOverrides] = useState({})
 
   // Other GST compliance module state
   const [gstReturns, setGstReturns] = useState(INITIAL_RETURNS)
@@ -52,10 +54,27 @@ export function NoticesProvider({ children }) {
   }))
 
   // Plain JavaScript reconciliation — never inside AI
-  const reconciliation = useMemo(
+  const baseReconciliation = useMemo(
     () => reconcileITC(purchaseRegister, gstr2b, vendors),
     [vendors]
   )
+
+  // Apply any user action overrides + notes while keeping deterministic totals accurate
+  const reconciliation = useMemo(() => {
+    const hasOverrides = Object.keys(actionOverrides).length > 0
+    if (!hasOverrides) return baseReconciliation
+    const mergedRows = baseReconciliation.rows.map((row) => {
+      const ov = actionOverrides[row.id]
+      if (!ov) return row
+      return {
+        ...row,
+        effectiveAction: ov.action || row.action,
+        overrideAction: ov.action || null,
+        overrideNote: ov.note || '',
+      }
+    })
+    return summarizeReconciledRows(mergedRows)
+  }, [baseReconciliation, actionOverrides])
 
   const uniqueGstins = useMemo(() => {
     const seen = new Map()
@@ -158,6 +177,32 @@ export function NoticesProvider({ children }) {
       ...prev,
       [noticeId]: { requested: true, requestedAt },
     }))
+  }
+
+  function updateCaReview(noticeId, status, reviewerName = 'M/s Desai & Associates, CA') {
+    const timestamp = new Date().toLocaleTimeString('en-IN', {
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+    })
+    setCaReviewByNotice((prev) => ({
+      ...prev,
+      [noticeId]: { status, reviewerName, timestamp },
+    }))
+  }
+
+  function setRowActionOverride(rowId, action, note = '') {
+    setActionOverrides((prev) => {
+      if (!action && !note) {
+        const next = { ...prev }
+        delete next[rowId]
+        return next
+      }
+      return {
+        ...prev,
+        [rowId]: { action, note },
+      }
+    })
   }
 
   function setDrc03Arn(noticeId, arn) {
@@ -284,6 +329,10 @@ export function NoticesProvider({ children }) {
     setChecklistItemValue,
     approvalByNotice,
     requestApproval,
+    caReviewByNotice,
+    updateCaReview,
+    actionOverrides,
+    setRowActionOverride,
     drc03ArnByNotice,
     setDrc03Arn,
     gstReturns,

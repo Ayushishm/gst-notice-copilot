@@ -19,7 +19,10 @@ export default function NoticeDetailLayout({ activeTab, children }) {
     )
   }
 
-  const dinMissing = !notice.din || notice.din_status !== 'Verified'
+  const hasVerifiedDin = Boolean(notice.din && notice.din_status === 'Verified')
+  const hasPortalRef = Boolean(notice.reference_no && notice.reference_no !== 'Not found')
+  const isPortalCommNoDin = !hasVerifiedDin && hasPortalRef
+  const dinMissing = !hasVerifiedDin && !hasPortalRef
 
   const tabs = [
     { key: 'summary', label: '1. Summary', to: `/notice/${notice.id}` },
@@ -147,7 +150,7 @@ export default function NoticeDetailLayout({ activeTab, children }) {
         })}
       </div>
 
-      {children({ notice, dinMissing })}
+      {children({ notice, dinMissing, hasVerifiedDin, isPortalCommNoDin })}
     </div>
   )
 }

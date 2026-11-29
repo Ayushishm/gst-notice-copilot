@@ -7,6 +7,8 @@ import {
   ArrowRight,
   Quote,
   AlertTriangle,
+  CheckCircle2,
+  FileCheck2,
   X,
 } from 'lucide-react'
 import NoticeDetailLayout from './NoticeDetailLayout'
@@ -20,10 +22,12 @@ export default function NoticeSummaryTab() {
 
   return (
     <NoticeDetailLayout activeTab="summary">
-      {({ notice, dinMissing }) => {
+      {({ notice, dinMissing, hasVerifiedDin, isPortalCommNoDin }) => {
         const confidence = typeof notice.confidence === 'number' ? notice.confidence : 0.96
-        const confidencePct = Math.round(confidence * 100)
         const lowConfidence = confidence < 0.7
+
+        const isFieldVerified = (val, quote) =>
+          Boolean(val && val !== 'Not found' && val !== 'Not specified' && quote && !lowConfidence)
 
         const facts = [
           {
@@ -98,23 +102,12 @@ export default function NoticeSummaryTab() {
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
-                        lowConfidence
-                          ? 'bg-amber-100 text-amber-800 border border-amber-300'
-                          : 'bg-white/90 text-blue-700 border border-blue-200'
-                      }`}
-                    >
-                      {confidencePct}% confidence
+                  {lowConfidence && (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500 text-white text-[11px] font-semibold">
+                      <AlertTriangle className="w-3 h-3" />
+                      Please verify extracted facts
                     </span>
-                    {lowConfidence && (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500 text-white text-[11px] font-semibold">
-                        <AlertTriangle className="w-3 h-3" />
-                        Please verify these facts
-                      </span>
-                    )}
-                  </div>
+                  )}
                 </div>
 
                 <ol className="space-y-2 text-[13px] text-slate-800 leading-relaxed">
@@ -125,10 +118,14 @@ export default function NoticeSummaryTab() {
                     </li>
                   ))}
                 </ol>
+
+                <p className="mt-3 pt-2.5 border-t border-blue-200/70 text-[11.5px] text-blue-900/75">
+                  Notice text is processed securely; your GST data is not used to train AI models.
+                </p>
               </div>
 
               {/* DIN Verification Card */}
-              {!dinMissing ? (
+              {hasVerifiedDin ? (
                 <div className="rounded-xl bg-white border border-slate-200 px-4 py-3.5 flex items-center justify-between gap-3 shadow-2xs">
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="w-8 h-8 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
@@ -143,6 +140,25 @@ export default function NoticeSummaryTab() {
                   </div>
                   <div className="text-[11.5px] text-slate-400 text-right shrink-0">
                     {notice.din_checked_at}
+                  </div>
+                </div>
+              ) : isPortalCommNoDin ? (
+                <div className="rounded-xl bg-slate-50 border border-slate-200 px-4 py-3.5 flex items-center justify-between gap-3 shadow-2xs">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-8 h-8 rounded-full bg-slate-200/70 text-slate-600 flex items-center justify-center shrink-0">
+                      <FileCheck2 className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-slate-200/80 text-slate-700 text-[12px] font-semibold">
+                        Portal communication – DIN not required
+                      </span>
+                      <div className="text-[12px] text-slate-500 font-mono truncate mt-1">
+                        Portal Ref: {notice.reference_no}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="text-[11.5px] text-slate-400 text-right shrink-0">
+                    Issued via GST portal
                   </div>
                 </div>
               ) : (
@@ -184,6 +200,7 @@ export default function NoticeSummaryTab() {
                       ? 'bg-[#FEF8E8] hover:bg-amber-50'
                       : 'bg-white hover:bg-slate-50'
 
+                    const fieldVerified = isFieldVerified(fact.value, fact.quote)
                     return (
                       <button
                         key={fact.key}
@@ -193,7 +210,19 @@ export default function NoticeSummaryTab() {
                         }
                         className={`p-3.5 text-left transition-colors cursor-pointer ${borderRight} ${borderBottom} ${bgClass}`}
                       >
-                        <div className="text-[11px] text-slate-400 font-medium">{fact.label}</div>
+                        <div className="flex items-center justify-between gap-1.5">
+                          <span className="text-[11px] text-slate-400 font-medium">{fact.label}</span>
+                          {fieldVerified ? (
+                            <CheckCircle2
+                              className="w-3.5 h-3.5 text-emerald-600 shrink-0"
+                              title="Verified against source quote"
+                            />
+                          ) : (
+                            <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9.5px] font-semibold shrink-0">
+                              Please verify
+                            </span>
+                          )}
+                        </div>
                         <div
                           className={`text-[14.5px] font-bold mt-0.5 ${
                             fact.highlight ? 'text-amber-700' : 'text-slate-900'

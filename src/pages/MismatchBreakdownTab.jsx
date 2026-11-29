@@ -1,38 +1,44 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Send, Download, ArrowRight, Search, CheckCircle2, X } from 'lucide-react'
+import { Send, Download, ArrowRight, Search, CheckCircle2, X, MessageSquarePlus } from 'lucide-react'
 import NoticeDetailLayout from './NoticeDetailLayout'
 import { useNotices } from '../context/NoticesContext'
-import { formatINR } from '../utils/reconcile'
+import { ACTION_LABELS, RISK_META, formatINR, formatLakhs } from '../utils/reconcile'
 import { downloadReconciliationCsv } from '../utils/pdf'
 
 export default function MismatchBreakdownTab() {
   const navigate = useNavigate()
-  const { reconciliation, searchQuery } = useNotices()
+  const { reconciliation, searchQuery, setRowActionOverride } = useNotices()
   const { rows, summary } = reconciliation
 
   const [selectedReason, setSelectedReason] = useState(null)
+  const [selectedAction, setSelectedAction] = useState(null)
   const [tableSearch, setTableSearch] = useState('')
   const [showAll, setShowAll] = useState(false)
   const [page, setPage] = useState(1)
   const [reminderSentToast, setReminderSentToast] = useState(false)
+  const [editingNoteRowId, setEditingNoteRowId] = useState(null)
+  const [noteDraft, setNoteDraft] = useState('')
 
   const pageSize = 10
 
   const filteredRows = useMemo(() => {
     const q = (tableSearch || searchQuery).trim().toLowerCase()
     return rows.filter((r) => {
+      const effectiveAction = r.effectiveAction || r.action
       if (selectedReason && r.reason !== selectedReason) return false
+      if (selectedAction && effectiveAction !== selectedAction) return false
       if (!q) return true
       return (
         r.vendor.toLowerCase().includes(q) ||
         r.gstin.toLowerCase().includes(q) ||
         r.invoiceNo.toLowerCase().includes(q) ||
         r.reason.toLowerCase().includes(q) ||
-        r.action.toLowerCase().includes(q)
+        effectiveAction.toLowerCase().includes(q) ||
+        (r.whyLine || '').toLowerCase().includes(q)
       )
     })
-  }, [rows, selectedReason, tableSearch, searchQuery])
+  }, [rows, selectedReason, selectedAction, tableSearch, searchQuery])
 
   const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize))
   const safePage = Math.min(page, totalPages)
@@ -45,7 +51,26 @@ export default function MismatchBreakdownTab() {
 
   const handleToggleReason = (reason) => {
     setPage(1)
+    setSelectedAction(null)
     setSelectedReason((prev) => (prev === reason ? null : reason))
+  }
+
+  const handleSelectMatrixCell = (reason, action) => {
+    setPage(1)
+    if (selectedReason === reason && selectedAction === action) {
+      setSelectedReason(null)
+      setSelectedAction(null)
+    } else {
+      setSelectedReason(reason)
+      setSelectedAction(action)
+    }
+  }
+
+  const handleSaveNote = (row) => {
+    const currentAction = row.overrideAction || row.action
+    setRowActionOverride(row.id, currentAction === row.action && !noteDraft.trim() ? null : currentAction, noteDraft.trim())
+    setEditingNoteRowId(null)
+    setNoteDraft('')
   }
 
   const handleSendReminders = () => {
@@ -72,6 +97,9 @@ export default function MismatchBreakdownTab() {
             <p className="text-[13px] text-slate-500 mt-0.5">
               {summary.invoiceCount} invoices · GSTIN {notice.gstin} · {notice.tax_period} · matched
               with GSTR-2A, 2B and vendor returns
+            </p>
+            <p className="text-[11.5px] text-slate-400 mt-1">
+              Data as of: Purchase register synced 29 Nov 2026, 10:42 AM
             </p>
 
             <div className="flex flex-wrap items-center gap-2.5 mt-3.5">
@@ -129,12 +157,21 @@ export default function MismatchBreakdownTab() {
             </div>
 
             <div className="bg-white rounded-xl border border-slate-200 px-5 py-4 shadow-2xs">
-              <div className="text-[12.5px] font-medium text-slate-500">Must reverse</div>
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-[12.5px] font-medium text-slate-500">Must reverse</div>
+                <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-500 text-[10.5px] font-medium">
+                  estimate
+                </span>
+              </div>
               <div className="text-[26px] font-bold text-slate-900 mt-1 tabular-nums">
                 {summary.reverseLakhs}
               </div>
-              <div className="text-[12px] text-slate-400 mt-1">
-                Pay via DRC-03 with interest before replying
+              <div className="text-[12px] font-semibold text-slate-700 mt-1 tabular-nums">
+                {summary.reverseLakhs} + ~{summary.estimatedInterestLakhs} interest (est.) ={' '}
+                <span className="text-red-700">{summary.totalCashOutflowLakhs}</span>
+              </div>
+              <div className="text-[11.5px] text-slate-400 mt-0.5">
+                Est. 18% p.a. u/s 50 interest ({summary.estimatedInterestFormatted}) · pay via DRC-03
               </div>
             </div>
 
@@ -226,23 +263,119 @@ export default function MismatchBreakdownTab() {
             </div>
           </div>
 
+          {/* Reason × Action Matrix */}
+          <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-[13.5px] font-semibold text-slate-800">
+                  Reason × Action matrix
+                </h2>
+                <p className="text-[11.5px] text-slate-400">
+                  How each discrepancy reason splits across recommended actions · click any cell to filter
+                </p>
+              </div>
+              <span className="text-[12px] font-semibold text-slate-700 tabular-nums">
+                Total: {summary.totalLakhs} ({summary.totalFormatted})
+              </span>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-[12.5px]">
+                <thead>
+                  <tr className="border-b border-slate-200 text-[11.5px] font-medium text-slate-400">
+                    <th className="py-2 pr-3">Reason</th>
+                    <th className="py-2 px-3 text-right">Recommended: Defend</th>
+                    <th className="py-2 px-3 text-right">Recommended: Reverse</th>
+                    <th className="py-2 px-3 text-right">Recommended: Chase vendor</th>
+                    <th className="py-2 pl-3 text-right">Row total</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 tabular-nums">
+                  {summary.matrix?.rows.map((mRow) => (
+                    <tr key={mRow.reason} className="hover:bg-slate-50/70">
+                      <td className="py-2.5 pr-3 font-medium text-slate-700">
+                        <span className="inline-flex items-center gap-2">
+                          <span
+                            className={`w-2 h-2 rounded-xs shrink-0 ${
+                              reasonDotColor[mRow.reason] || 'bg-slate-400'
+                            }`}
+                          />
+                          {mRow.reason}
+                        </span>
+                      </td>
+                      {['Defend', 'Reverse ITC', 'Chase vendor'].map((act) => {
+                        const val = mRow[act] || 0
+                        const isCellActive =
+                          selectedReason === mRow.reason && selectedAction === act
+                        return (
+                          <td key={act} className="py-2 px-3 text-right">
+                            {val > 0 ? (
+                              <button
+                                type="button"
+                                onClick={() => handleSelectMatrixCell(mRow.reason, act)}
+                                className={`px-2 py-0.5 rounded font-medium cursor-pointer transition-colors ${
+                                  isCellActive
+                                    ? 'bg-[#2563EB] text-white'
+                                    : 'text-slate-800 hover:bg-blue-50 hover:text-[#2563EB]'
+                                }`}
+                              >
+                                {formatLakhs(val)}
+                              </button>
+                            ) : (
+                              <span className="text-slate-300">—</span>
+                            )}
+                          </td>
+                        )
+                      })}
+                      <td className="py-2.5 pl-3 text-right font-semibold text-slate-900">
+                        {formatLakhs(mRow.total)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr className="border-t border-slate-200 bg-slate-50/60 font-semibold text-slate-900 tabular-nums">
+                    <td className="py-2.5 pr-3 text-[12px]">Column total</td>
+                    <td className="py-2.5 px-3 text-right text-blue-700">
+                      {formatLakhs(summary.matrix?.columnTotals.Defend)}
+                    </td>
+                    <td className="py-2.5 px-3 text-right text-slate-900">
+                      {formatLakhs(summary.matrix?.columnTotals['Reverse ITC'])}
+                    </td>
+                    <td className="py-2.5 px-3 text-right text-amber-700">
+                      {formatLakhs(summary.matrix?.columnTotals['Chase vendor'])}
+                    </td>
+                    <td className="py-2.5 pl-3 text-right">
+                      {formatLakhs(summary.matrix?.columnTotals.total)}
+                    </td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+
           {/* Invoice-wise Reconciliation Table */}
           <div className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
             <div className="px-5 py-3.5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-              <div className="flex items-center gap-2.5">
+              <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-[14px] font-semibold text-slate-900">
                   Invoice-wise reconciliation
                 </h2>
-                {selectedReason ? (
+                {selectedReason || selectedAction ? (
                   <button
                     type="button"
                     onClick={() => {
                       setSelectedReason(null)
+                      setSelectedAction(null)
                       setPage(1)
                     }}
                     className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 text-[11.5px] font-medium cursor-pointer"
                   >
-                    <span>{selectedReason}</span>
+                    <span>
+                      {[selectedReason, selectedAction && (ACTION_LABELS[selectedAction] || selectedAction)]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </span>
                     <X className="w-3 h-3" />
                   </button>
                 ) : (
@@ -272,44 +405,44 @@ export default function MismatchBreakdownTab() {
                 <thead>
                   <tr className="border-b border-slate-100 text-[11.5px] font-medium text-slate-400">
                     <th className="py-3 pl-5 pr-3">Vendor</th>
-                    <th className="py-3 px-3">GSTIN</th>
-                    <th className="py-3 px-3">Invoice no.</th>
-                    <th className="py-3 px-3">Date</th>
+                    <th className="py-3 px-3">Invoice</th>
                     <th className="py-3 px-3 text-right">ITC amount</th>
                     <th className="py-3 px-3">Reason</th>
                     <th className="py-3 px-3">Vendor filing status</th>
-                    <th className="py-3 pl-3 pr-5">Action</th>
+                    <th className="py-3 pl-3 pr-5">Recommended action &amp; why</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-[12.5px]">
                   {visibleRows.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="py-10 text-center text-slate-400">
+                      <td colSpan={6} className="py-10 text-center text-slate-400">
                         No matching invoices found.
                       </td>
                     </tr>
                   ) : (
                     visibleRows.map((row) => {
-                      const actionBadge =
-                        row.action === 'Defend'
-                          ? 'bg-blue-50 text-blue-700 border border-blue-200/60'
-                          : row.action === 'Chase vendor'
-                          ? 'bg-amber-50 text-amber-700 border border-amber-200/60'
-                          : 'bg-white text-slate-700 border border-slate-200'
+                      const effectiveAction = row.effectiveAction || row.action
+                      const isOverridden =
+                        row.overrideAction && row.overrideAction !== row.action
+                      const riskInfo = RISK_META[row.riskLevel] || RISK_META.Arguable
+                      const selectStyle =
+                        effectiveAction === 'Defend'
+                          ? 'bg-blue-50 text-blue-700 border-blue-200'
+                          : effectiveAction === 'Chase vendor'
+                          ? 'bg-amber-50 text-amber-700 border-amber-200'
+                          : 'bg-white text-slate-700 border-slate-300'
 
                       return (
-                        <tr key={row.id} className="hover:bg-slate-50/75 transition-colors">
-                          <td className="py-3.5 pl-5 pr-3 font-medium text-slate-800 max-w-[175px]">
-                            {row.vendor}
+                        <tr key={row.id} className="hover:bg-slate-50/75 transition-colors align-top">
+                          <td className="py-3.5 pl-5 pr-3 max-w-[180px]">
+                            <div className="font-medium text-slate-800">{row.vendor}</div>
+                            <div className="font-mono text-[11px] text-slate-400 mt-0.5">
+                              {row.gstin}
+                            </div>
                           </td>
-                          <td className="py-3.5 px-3 font-mono text-[11.5px] text-slate-500 whitespace-nowrap">
-                            {row.gstin}
-                          </td>
-                          <td className="py-3.5 px-3 text-slate-700 whitespace-nowrap">
-                            {row.invoiceNo}
-                          </td>
-                          <td className="py-3.5 px-3 text-slate-500 whitespace-nowrap">
-                            {row.date}
+                          <td className="py-3.5 px-3 whitespace-nowrap">
+                            <div className="font-medium text-slate-700">{row.invoiceNo}</div>
+                            <div className="text-[11px] text-slate-400 mt-0.5">{row.date}</div>
                           </td>
                           <td className="py-3.5 px-3 text-right font-semibold text-slate-900 whitespace-nowrap tabular-nums">
                             {formatINR(row.itcAmount)}
@@ -324,15 +457,97 @@ export default function MismatchBreakdownTab() {
                               <span>{row.reason}</span>
                             </div>
                           </td>
-                          <td className="py-3.5 px-3 text-slate-500 max-w-[205px]">
+                          <td className="py-3.5 px-3 text-slate-500 max-w-[185px]">
                             {row.filingStatus}
                           </td>
-                          <td className="py-3.5 pl-3 pr-5 whitespace-nowrap">
-                            <span
-                              className={`inline-flex items-center px-2.5 py-1 rounded-md text-[11.5px] font-semibold ${actionBadge}`}
-                            >
-                              {row.action}
-                            </span>
+                          <td className="py-3.5 pl-3 pr-5 min-w-[290px]">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <select
+                                aria-label={`Action for ${row.invoiceNo}`}
+                                value={effectiveAction}
+                                onChange={(e) =>
+                                  setRowActionOverride(
+                                    row.id,
+                                    e.target.value,
+                                    row.overrideNote || ''
+                                  )
+                                }
+                                className={`px-2.5 py-1 rounded-md border text-[11.5px] font-semibold cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500/20 ${selectStyle}`}
+                              >
+                                <option value="Defend">
+                                  {row.action === 'Defend'
+                                    ? 'Recommended: Defend'
+                                    : 'Override: Defend'}
+                                </option>
+                                <option value="Reverse ITC">
+                                  {row.action === 'Reverse ITC'
+                                    ? 'Recommended: Reverse'
+                                    : 'Override: Reverse'}
+                                </option>
+                                <option value="Chase vendor">
+                                  {row.action === 'Chase vendor'
+                                    ? 'Recommended: Chase vendor'
+                                    : 'Override: Chase vendor'}
+                                </option>
+                              </select>
+
+                              <span
+                                className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${riskInfo.chipClass}`}
+                              >
+                                Risk: {riskInfo.label}
+                              </span>
+
+                              {isOverridden && (
+                                <span className="px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200 text-[10.5px] font-semibold">
+                                  Overridden
+                                </span>
+                              )}
+
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingNoteRowId(
+                                    editingNoteRowId === row.id ? null : row.id
+                                  )
+                                  setNoteDraft(row.overrideNote || '')
+                                }}
+                                title="Add or edit override note"
+                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] text-slate-500 hover:text-[#2563EB] hover:bg-blue-50 cursor-pointer"
+                              >
+                                <MessageSquarePlus className="w-3 h-3" />
+                                <span>{row.overrideNote ? 'Edit note' : 'Note'}</span>
+                              </button>
+                            </div>
+
+                            {/* Deterministic WHY line */}
+                            <div className="text-[11.5px] text-slate-600 mt-1.5 leading-snug">
+                              {row.whyLine} · <span className="font-semibold">Risk: {riskInfo.label}</span>
+                            </div>
+
+                            {row.overrideNote && editingNoteRowId !== row.id && (
+                              <div className="mt-1 text-[11px] text-purple-700 bg-purple-50/70 border border-purple-200/70 rounded px-2 py-0.5 inline-block">
+                                Note: {row.overrideNote}
+                              </div>
+                            )}
+
+                            {editingNoteRowId === row.id && (
+                              <div className="mt-1.5 flex items-center gap-1.5">
+                                <input
+                                  type="text"
+                                  value={noteDraft}
+                                  onChange={(e) => setNoteDraft(e.target.value)}
+                                  placeholder="Reason for override or team note..."
+                                  className="flex-1 bg-white border border-slate-300 rounded px-2 py-1 text-[11.5px] focus:outline-none focus:ring-1 focus:ring-blue-500"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => handleSaveNote(row)}
+                                  className="px-2 py-1 rounded bg-[#2563EB] text-white text-[11px] font-semibold cursor-pointer"
+                                >
+                                  Save
+                                </button>
+                              </div>
+                            )}
                           </td>
                         </tr>
                       )

@@ -30,6 +30,8 @@ export default function ReplyDrafterTab() {
     setChecklistItemValue,
     approvalByNotice,
     requestApproval,
+    caReviewByNotice,
+    updateCaReview,
     drc03ArnByNotice,
     setDrc03Arn,
   } = useNotices()
@@ -61,6 +63,8 @@ export default function ReplyDrafterTab() {
           setChecklistItemValue={setChecklistItemValue}
           approvalState={approvalByNotice[notice.id]}
           requestApproval={requestApproval}
+          caReviewState={caReviewByNotice[notice.id]}
+          updateCaReview={updateCaReview}
           drc03Arn={drc03ArnByNotice[notice.id] || ''}
           setDrc03Arn={setDrc03Arn}
           generating={generating}
@@ -97,6 +101,8 @@ function ReplyDrafterBody({
   setChecklistItemValue,
   approvalState,
   requestApproval,
+  caReviewState,
+  updateCaReview,
   drc03Arn,
   setDrc03Arn,
   generating,
@@ -191,8 +197,13 @@ function ReplyDrafterBody({
       defaultChecked: false,
     },
     {
-      id: 'pending_vendors_proof',
+      id: 'pending_vendors_requested',
       label: `Proof requested from ${summary.pendingVendorCount} pending vendors`,
+      defaultChecked: true,
+    },
+    {
+      id: 'pending_vendors_received',
+      label: `Proof received from 0/${summary.pendingVendorCount} pending vendors`,
       defaultChecked: false,
     },
     {
@@ -293,7 +304,6 @@ function ReplyDrafterBody({
           generating={generating}
           refining={refining}
           aiMode={draftEntry?.mode}
-          aiModel={draftEntry?.model}
           summary={summary}
           onContentChange={(nextPlain, nextHtml) =>
             updateDraft(notice.id, nextPlain, null, { html: nextHtml })
@@ -369,6 +379,7 @@ function ReplyDrafterBody({
         <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs space-y-3.5">
           <h2 className="text-[14px] font-semibold text-slate-900">Approval</h2>
 
+          {/* Step 1: Executive */}
           <div className="flex items-start gap-3">
             <div className="w-5 h-5 rounded-full bg-[#2563EB] text-white flex items-center justify-center mt-0.5 shrink-0">
               <Check className="w-3 h-3" />
@@ -381,6 +392,68 @@ function ReplyDrafterBody({
             </div>
           </div>
 
+          {/* Step 2: Optional External Reviewer (CA) */}
+          <div className="flex items-start gap-3">
+            {caReviewState?.status === 'approved' ? (
+              <div className="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center mt-0.5 shrink-0">
+                <Check className="w-3 h-3" />
+              </div>
+            ) : caReviewState?.status === 'requested' ? (
+              <div className="w-5 h-5 rounded-full bg-amber-100 border border-amber-400 text-amber-700 flex items-center justify-center mt-0.5 shrink-0">
+                <Check className="w-3 h-3" />
+              </div>
+            ) : (
+              <div className="w-5 h-5 rounded-full border-2 border-dashed border-slate-300 mt-0.5 shrink-0" />
+            )}
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-1.5">
+                <span className="text-[13px] font-semibold text-slate-800">
+                  External reviewer (CA)
+                </span>
+                <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 text-[10px] font-medium">
+                  Optional
+                </span>
+              </div>
+              <div className="text-[11.5px] text-slate-400 mt-0.5">
+                {caReviewState?.status === 'approved'
+                  ? `Reviewed by ${caReviewState.reviewerName} · ${caReviewState.timestamp}`
+                  : caReviewState?.status === 'requested'
+                  ? `Requested from ${caReviewState.reviewerName} · ${caReviewState.timestamp}`
+                  : caReviewState?.status === 'skipped'
+                  ? 'Skipped for this submission'
+                  : 'M/s Desai & Associates · not requested'}
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                {caReviewState?.status !== 'approved' && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateCaReview(
+                        notice.id,
+                        caReviewState?.status === 'requested' ? 'approved' : 'requested'
+                      )
+                    }
+                    className="px-2 py-0.5 rounded border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:text-[#2563EB] text-[11px] font-medium text-slate-700 cursor-pointer"
+                  >
+                    {caReviewState?.status === 'requested'
+                      ? 'Mark CA reviewed'
+                      : 'Request CA review'}
+                  </button>
+                )}
+                {caReviewState?.status !== 'skipped' && caReviewState?.status !== 'approved' && (
+                  <button
+                    type="button"
+                    onClick={() => updateCaReview(notice.id, 'skipped')}
+                    className="px-2 py-0.5 rounded text-[11px] text-slate-400 hover:text-slate-600 cursor-pointer"
+                  >
+                    Skip
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Step 3: Manager */}
           <div className="flex items-start gap-3">
             {approvalState?.requested ? (
               <div className="w-5 h-5 rounded-full bg-amber-100 border border-amber-400 text-amber-700 flex items-center justify-center mt-0.5 shrink-0">
@@ -423,13 +496,13 @@ function ReplyDrafterBody({
                     type="checkbox"
                     checked={checked}
                     onChange={() => toggleChecklistItem(notice.id, item.id, item.defaultChecked)}
-                    className="mt-0.5 w-4 h-4 rounded border-slate-300 text-[#2563EB] focus:ring-blue-500 cursor-pointer"
+                    className="mt-0.5 w-4 h-4 rounded border-slate-300 accent-[#2563EB] focus:ring-blue-500 cursor-pointer"
                   />
                   <span
                     className={
                       checked
-                        ? 'text-slate-400 line-through'
-                        : 'text-slate-700 group-hover:text-slate-900'
+                        ? 'text-slate-700 font-medium'
+                        : 'text-slate-600 group-hover:text-slate-900'
                     }
                   >
                     {item.label}

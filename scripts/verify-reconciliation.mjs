@@ -52,4 +52,38 @@ for (const r of summary.byReason) {
   assert.equal(r.vendorCount, expectedReasons[r.reason].vendors, `Mismatch for ${r.reason} vendors`)
 }
 
+// Verify Reason x Action matrix sums to 38,20,000 across rows and columns
+const matrixRowTotal = summary.matrix.rows.reduce((s, row) => s + row.total, 0)
+const matrixColTotal =
+  summary.matrix.columnTotals.Defend +
+  summary.matrix.columnTotals['Reverse ITC'] +
+  summary.matrix.columnTotals['Chase vendor']
+assert.equal(matrixRowTotal, 3820000, 'Matrix rows must sum to 38,20,000')
+assert.equal(matrixColTotal, 3820000, 'Matrix columns must sum to 38,20,000')
+for (const mRow of summary.matrix.rows) {
+  assert.equal(
+    mRow.Defend + mRow['Reverse ITC'] + mRow['Chase vendor'],
+    mRow.total,
+    `Matrix row ${mRow.reason} must sum accurately`
+  )
+}
+
+// Verify every row has deterministic whyLine + valid riskLevel
+for (const row of result.rows) {
+  assert.ok(row.whyLine && row.whyLine.length > 10, `Missing whyLine on ${row.id}`)
+  assert.ok(['Strong', 'Arguable', 'Weak'].includes(row.riskLevel), `Invalid riskLevel on ${row.id}`)
+}
+
+assert.ok(summary.estimatedInterest > 0, 'Estimated u/s 50 interest must be > 0')
+assert.equal(
+  summary.totalCashOutflow,
+  summary.reverseAmount + summary.estimatedInterest,
+  'Total cash outflow must equal reverseAmount + estimatedInterest'
+)
+
+console.log('Matrix & Interest Summary:', {
+  matrixColTotals: summary.matrix.columnTotals,
+  estimatedInterest: summary.estimatedInterest,
+  totalCashOutflow: summary.totalCashOutflow,
+})
 console.log('ALL RECONCILIATION ASSERTIONS PASSED!')

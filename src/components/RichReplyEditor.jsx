@@ -35,7 +35,6 @@ export default function RichReplyEditor({
   generating,
   refining,
   aiMode,
-  aiModel,
   summary,
   onContentChange,
   onRefineWithGemini,
@@ -339,7 +338,7 @@ export default function RichReplyEditor({
               {refining
                 ? 'Gemini is refining your reply...'
                 : aiMode === 'gemini'
-                ? `Active (${aiModel || 'gemini-3.5-flash-lite'}) · verified reconciliation figures locked`
+                ? 'Active · verified reconciliation figures locked'
                 : 'Ready to assist · verified reconciliation figures locked'}
             </span>
           </div>
@@ -353,6 +352,10 @@ export default function RichReplyEditor({
             <span>Verify figures</span>
           </button>
         </div>
+
+        <p className="text-[11px] text-blue-900/70">
+          Notice text is processed securely; your GST data is not used to train AI models.
+        </p>
 
         <div className="flex flex-wrap items-center gap-1.5">
           {QUICK_PROMPTS.map((qp) => (

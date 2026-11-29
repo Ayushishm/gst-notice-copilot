@@ -47,8 +47,18 @@ export default function NoticeInbox() {
   }, [scopedNotices])
 
   const filteredNotices = useMemo(() => {
-    if (statusFilter === 'All') return scopedNotices
-    return scopedNotices.filter((n) => n.status === statusFilter)
+    const base =
+      statusFilter === 'All'
+        ? scopedNotices
+        : scopedNotices.filter((n) => n.status === statusFilter)
+
+    // Sort by urgency: overdue open first, then soonest deadline, then closed/replied
+    return [...base].sort((a, b) => {
+      if (a.is_open !== b.is_open) return a.is_open ? -1 : 1
+      const aDays = typeof a.days_left === 'number' ? a.days_left : 9999
+      const bDays = typeof b.days_left === 'number' ? b.days_left : 9999
+      return aDays - bDays
+    })
   }, [scopedNotices, statusFilter])
 
   // KPI computations (matching Screen 1: 5 open, 3 due this week / 1 overdue, ₹85.1L)
@@ -225,6 +235,15 @@ export default function NoticeInbox() {
               ) : (
                 filteredNotices.map((notice) => {
                   const isVerified = notice.din_status === 'Verified'
+                  const hasPortalRef = Boolean(
+                    notice.reference_no && notice.reference_no !== 'Not found'
+                  )
+                  const isOverdue =
+                    notice.is_open &&
+                    typeof notice.days_left === 'number' &&
+                    notice.days_left < 0
+                  const isAssignedToYou = notice.owner_name === 'Rohit Malhotra'
+
                   const deadlineTone =
                     notice.deadline_urgency === 'critical'
                       ? 'text-red-600'
@@ -249,7 +268,11 @@ export default function NoticeInbox() {
                     <tr
                       key={notice.id}
                       onClick={() => navigate(`/notice/${notice.id}`)}
-                      className="hover:bg-slate-50/85 transition-colors cursor-pointer"
+                      className={`transition-colors cursor-pointer ${
+                        isOverdue
+                          ? 'bg-red-50/45 hover:bg-red-50/80'
+                          : 'hover:bg-slate-50/85'
+                      }`}
                     >
                       <td className="py-3.5 pl-5 pr-3 whitespace-nowrap">
                         <div className="font-medium text-slate-800 text-[12.5px] tracking-tight">
@@ -259,7 +282,14 @@ export default function NoticeInbox() {
                       </td>
 
                       <td className="py-3.5 px-3 whitespace-nowrap">
-                        <div className="font-semibold text-[#2563EB]">{notice.form}</div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-[#2563EB]">{notice.form}</span>
+                          {isOverdue && isAssignedToYou && (
+                            <span className="px-2 py-0.5 rounded-full bg-red-100 text-red-700 border border-red-200 text-[10.5px] font-semibold">
+                              Overdue · assigned to you
+                            </span>
+                          )}
+                        </div>
                         <div className="text-[11.5px] text-slate-500 mt-0.5">{notice.subtitle}</div>
                       </td>
 
@@ -276,8 +306,12 @@ export default function NoticeInbox() {
                           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-blue-50 text-blue-700 text-[11.5px] font-medium">
                             Verified ✓
                           </span>
+                        ) : hasPortalRef ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11.5px] font-medium">
+                            Portal communication
+                          </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-amber-50 text-amber-700 text-[11.5px] font-medium">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-red-50 text-red-700 text-[11.5px] font-medium">
                             Not found ⚠
                           </span>
                         )}
