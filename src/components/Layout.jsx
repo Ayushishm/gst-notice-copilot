@@ -1,5 +1,4 @@
-import { useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import {
   LayoutGrid,
   FileText,
@@ -17,21 +16,20 @@ import { useNotices } from '../context/NoticesContext'
 import UploadNoticeModal from './UploadNoticeModal'
 
 const TOP_NAV = [
-  { label: 'Dashboard', icon: LayoutGrid },
-  { label: 'GST Returns', icon: FileText },
-  { label: 'Reconciliation', icon: ArrowLeftRight },
-  { label: 'E-invoicing', icon: Receipt },
-  { label: 'E-way bills', icon: Truck },
+  { label: 'Dashboard', path: '/dashboard', icon: LayoutGrid },
+  { label: 'GST Returns', path: '/returns', icon: FileText },
+  { label: 'Reconciliation', path: '/reconciliation', icon: ArrowLeftRight },
+  { label: 'E-invoicing', path: '/e-invoicing', icon: Receipt },
+  { label: 'E-way bills', path: '/e-way-bills', icon: Truck },
 ]
 
 const BOTTOM_NAV = [
-  { label: 'Vendors', icon: Users },
-  { label: 'Reports', icon: BarChart2 },
+  { label: 'Vendors', path: '/vendors', icon: Users },
+  { label: 'Reports', path: '/reports', icon: BarChart2 },
 ]
 
 export default function Layout({ children }) {
   const location = useLocation()
-  const navigate = useNavigate()
   const {
     selectedGstin,
     setSelectedGstin,
@@ -39,16 +37,16 @@ export default function Layout({ children }) {
     setSearchQuery,
     uniqueGstins,
     openNoticeCount,
+    settings,
   } = useNotices()
-  const [navToast, setNavToast] = useState('')
 
-  const handlePlaceholderNav = (label) => {
-    setNavToast(`${label} module is outside this prototype — viewing GST Notice Copilot`)
-    setTimeout(() => setNavToast(''), 2600)
-    if (location.pathname !== '/') {
-      navigate('/')
-    }
-  }
+  const isNoticesActive =
+    location.pathname === '/' || location.pathname.startsWith('/notice/')
+
+  const navLinkClass = (active) =>
+    active
+      ? 'w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-semibold bg-[#1A3362] text-white border border-blue-400/20 shadow-xs transition-colors'
+      : 'w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium text-slate-300/90 hover:bg-white/5 hover:text-white transition-colors'
 
   return (
     <div className="min-h-screen flex bg-[#F6F8FB] text-[#0F172A]">
@@ -70,16 +68,16 @@ export default function Layout({ children }) {
           <nav className="px-2.5 space-y-0.5">
             {TOP_NAV.map((item) => {
               const Icon = item.icon
+              const active = location.pathname === item.path
               return (
-                <button
-                  key={item.label}
-                  type="button"
-                  onClick={() => handlePlaceholderNav(item.label)}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium text-slate-300/90 hover:bg-white/5 hover:text-white transition-colors text-left cursor-pointer"
-                >
-                  <Icon className="w-4 h-4 text-slate-400 shrink-0" />
+                <Link key={item.label} to={item.path} className={navLinkClass(active)}>
+                  <Icon
+                    className={`w-4 h-4 shrink-0 ${
+                      active ? 'text-blue-300' : 'text-slate-400'
+                    }`}
+                  />
                   <span>{item.label}</span>
-                </button>
+                </Link>
               )
             })}
 
@@ -89,10 +87,18 @@ export default function Layout({ children }) {
 
             <Link
               to="/"
-              className="flex items-center justify-between px-3 py-2.5 rounded-lg bg-[#1A3362] text-white border border-blue-400/20 shadow-xs"
+              className={`flex items-center justify-between px-3 py-2.5 rounded-lg transition-colors ${
+                isNoticesActive
+                  ? 'bg-[#1A3362] text-white border border-blue-400/20 shadow-xs'
+                  : 'text-slate-300/90 hover:bg-white/5 hover:text-white'
+              }`}
             >
               <div className="flex items-center gap-2.5">
-                <Sparkles className="w-4 h-4 text-blue-300 shrink-0" />
+                <Sparkles
+                  className={`w-4 h-4 shrink-0 ${
+                    isNoticesActive ? 'text-blue-300' : 'text-slate-400'
+                  }`}
+                />
                 <span className="text-[13px] font-semibold leading-tight">
                   GST Notice
                   <br />
@@ -107,16 +113,16 @@ export default function Layout({ children }) {
             <div className="pt-1 space-y-0.5">
               {BOTTOM_NAV.map((item) => {
                 const Icon = item.icon
+                const active = location.pathname === item.path
                 return (
-                  <button
-                    key={item.label}
-                    type="button"
-                    onClick={() => handlePlaceholderNav(item.label)}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium text-slate-300/90 hover:bg-white/5 hover:text-white transition-colors text-left cursor-pointer"
-                  >
-                    <Icon className="w-4 h-4 text-slate-400 shrink-0" />
+                  <Link key={item.label} to={item.path} className={navLinkClass(active)}>
+                    <Icon
+                      className={`w-4 h-4 shrink-0 ${
+                        active ? 'text-blue-300' : 'text-slate-400'
+                      }`}
+                    />
                     <span>{item.label}</span>
-                  </button>
+                  </Link>
                 )
               })}
             </div>
@@ -125,14 +131,14 @@ export default function Layout({ children }) {
 
         {/* Bottom settings */}
         <div className="px-2.5 pb-4 pt-3 border-t border-white/10">
-          <button
-            type="button"
-            onClick={() => handlePlaceholderNav('Settings')}
-            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium text-slate-300/90 hover:bg-white/5 hover:text-white transition-colors text-left cursor-pointer"
-          >
-            <Settings className="w-4 h-4 text-slate-400 shrink-0" />
+          <Link to="/settings" className={navLinkClass(location.pathname === '/settings')}>
+            <Settings
+              className={`w-4 h-4 shrink-0 ${
+                location.pathname === '/settings' ? 'text-blue-300' : 'text-slate-400'
+              }`}
+            />
             <span>Settings</span>
-          </button>
+          </Link>
         </div>
       </aside>
 
@@ -141,7 +147,7 @@ export default function Layout({ children }) {
         {/* Top White Bar */}
         <header className="h-14 bg-white border-b border-slate-200 px-7 flex items-center justify-between gap-4 shrink-0">
           <div className="text-[13.5px] font-medium text-slate-700 truncate">
-            Vardhan Autotech Ltd
+            {settings?.companyName || 'Vardhan Autotech Ltd'}
           </div>
 
           <div className="flex items-center gap-3">
@@ -173,7 +179,7 @@ export default function Layout({ children }) {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search notice, vendor, DIN..."
+                placeholder="Search notice, vendor, invoice..."
                 className="w-full bg-white border border-slate-200 rounded-lg pl-8 pr-3 py-1.5 text-[12.5px] text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400"
               />
             </div>
@@ -190,12 +196,6 @@ export default function Layout({ children }) {
             </div>
           </div>
         </header>
-
-        {navToast && (
-          <div className="mx-7 mt-3 px-4 py-2 rounded-lg bg-slate-800 text-white text-xs font-medium self-start shadow-sm">
-            {navToast}
-          </div>
-        )}
 
         <main className="flex-1 px-7 py-6 max-w-[1360px] w-full mx-auto">{children}</main>
       </div>

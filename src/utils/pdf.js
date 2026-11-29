@@ -38,6 +38,97 @@ export async function loadPdfDocument(src) {
 }
 
 /**
+ * Convert plain draft text into clean Word-ready HTML paragraphs/lists.
+ */
+export function textToRichHtml(text = '') {
+  const escapeHtml = (s) =>
+    s
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+
+  const lines = String(text || '').split('\n')
+  const blocks = []
+  let listType = null
+  let listItems = []
+
+  const flushList = () => {
+    if (listItems.length === 0) return
+    const tag = listType === 'ol' ? 'ol' : 'ul'
+    blocks.push(`<${tag}>${listItems.map((li) => `<li>${li}</li>`).join('')}</${tag}>`)
+    listItems = []
+    listType = null
+  }
+
+  for (const rawLine of lines) {
+    const trimmed = rawLine.trim()
+    if (!trimmed) {
+      flushList()
+      blocks.push('<p><br></p>')
+      continue
+    }
+
+    const bulletMatch = trimmed.match(/^(?:•|-|\*)\s+(.*)$/)
+    if (bulletMatch) {
+      if (listType && listType !== 'ul') flushList()
+      listType = 'ul'
+      listItems.push(escapeHtml(bulletMatch[1]))
+      continue
+    }
+
+    flushList()
+    let formatted = escapeHtml(rawLine)
+    formatted = formatted.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    formatted = formatted.replace(/(^|\s)_(.+?)_(?=\s|$|[.,;:])/g, '$1<em>$2</em>')
+
+    if (/^(Subject:|Ref:|Reference:)/i.test(trimmed)) {
+      blocks.push(`<p><strong>${formatted}</strong></p>`)
+    } else {
+      blocks.push(`<p>${formatted}</p>`)
+    }
+  }
+
+  flushList()
+  return blocks.join('')
+}
+
+/**
+ * Convert HTML from the rich editor into clean plain text preserving bullets & numbering.
+ */
+export function richHtmlToPlainText(html = '') {
+  if (!html) return ''
+  const doc = new DOMParser().parseFromString(html, 'text/html')
+  const out = []
+
+  const walkBlock = (node) => {
+    if (node.nodeType === Node.TEXT_NODE) {
+      return node.textContent || ''
+    }
+    if (node.nodeType !== Node.ELEMENT_NODE) return ''
+    const tag = node.tagName.toLowerCase()
+    if (tag === 'br') return '\n'
+    if (tag === 'ul') {
+      const items = Array.from(node.children).map((li) => `• ${li.textContent.trim()}`)
+      return items.join('\n')
+    }
+    if (tag === 'ol') {
+      const items = Array.from(node.children).map(
+        (li, idx) => `${idx + 1}. ${li.textContent.trim()}`
+      )
+      return items.join('\n')
+    }
+    return Array.from(node.childNodes).map(walkBlock).join('')
+  }
+
+  for (const child of Array.from(doc.body.childNodes)) {
+    const text = walkBlock(child)
+    out.push(text.replace(/\n+$/, ''))
+  }
+
+  return out.join('\n').replace(/\n{3,}/g, '\n\n').trim()
+}
+
+/**
  * Download the ASMT-11 reply text as a formatted PDF file.
  */
 export function downloadReplyAsPdf(draftText, filename = 'ASMT-11_Reply_Draft.pdf') {
@@ -58,11 +149,41 @@ export function downloadReplyAsPdf(draftText, filename = 'ASMT-11_Reply_Draft.pd
       doc.addPage()
       y = 60
     }
+    const isHeading = /^(Subject:|Ref:|Reference:|To,|Yours faithfully)/i.test(line.trim())
+    doc.setFont('helvetica', isHeading ? 'bold' : 'normal')
     doc.text(line, margin, y)
     y += lineHeight
   }
 
   doc.save(filename)
+}
+
+/**
+ * Escape and download any tabular dataset as a CSV (Excel-compatible) file.
+ */
+export function downloadCsv(headers, rowArrays, filename = 'export.csv') {
+  const escapeCsv = (val) => {
+    const s = String(val ?? '')
+    if (s.includes(',') || s.includes('"') || s.includes('\n')) {
+      return `"${s.replace(/"/g, '""')}"`
+    }
+    return s
+  }
+
+  const lines = [
+    headers.map(escapeCsv).join(','),
+    ...rowArrays.map((row) => row.map(escapeCsv).join(',')),
+  ]
+
+  const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+  URL.revokeObjectURL(url)
 }
 
 /**
@@ -81,40 +202,17 @@ export function downloadReconciliationCsv(rows, filename = 'Annexure_A_Reconcili
     'Recommended Action',
   ]
 
-  const escapeCsv = (val) => {
-    const s = String(val ?? '')
-    if (s.includes(',') || s.includes('"') || s.includes('\n')) {
-      return `"${s.replace(/"/g, '""')}"`
-    }
-    return s
-  }
+  const rowArrays = rows.map((r) => [
+    r.vendor,
+    r.gstin,
+    r.invoiceNo,
+    r.date,
+    r.returnPeriod,
+    r.itcAmount,
+    r.reason,
+    r.filingStatus,
+    r.action,
+  ])
 
-  const lines = [
-    headers.join(','),
-    ...rows.map((r) =>
-      [
-        r.vendor,
-        r.gstin,
-        r.invoiceNo,
-        r.date,
-        r.returnPeriod,
-        r.itcAmount,
-        r.reason,
-        r.filingStatus,
-        r.action,
-      ]
-        .map(escapeCsv)
-        .join(',')
-    ),
-  ]
-
-  const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = filename
-  document.body.appendChild(link)
-  link.click()
-  document.body.removeChild(link)
-  URL.revokeObjectURL(url)
+  downloadCsv(headers, rowArrays, filename)
 }

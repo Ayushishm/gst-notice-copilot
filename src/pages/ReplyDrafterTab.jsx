@@ -1,8 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
-  Bold,
-  Italic,
-  List,
   Sparkles,
   RotateCw,
   Copy,
@@ -16,9 +13,10 @@ import {
   Loader2,
 } from 'lucide-react'
 import NoticeDetailLayout from './NoticeDetailLayout'
+import RichReplyEditor from '../components/RichReplyEditor'
 import { useNotices } from '../context/NoticesContext'
 import { generateDraftViaApi } from '../utils/apiClient'
-import { downloadReconciliationCsv, downloadReplyAsPdf } from '../utils/pdf'
+import { downloadReconciliationCsv, downloadReplyAsPdf, textToRichHtml } from '../utils/pdf'
 
 export default function ReplyDrafterTab() {
   const {
@@ -37,13 +35,14 @@ export default function ReplyDrafterTab() {
   } = useNotices()
 
   const { rows, summary } = reconciliation
-  const textareaRef = useRef(null)
 
   const [generating, setGenerating] = useState(false)
+  const [refining, setRefining] = useState(false)
   const [copied, setCopied] = useState(false)
   const [showArnInput, setShowArnInput] = useState(false)
   const [arnDraft, setArnDraft] = useState('')
   const [portalToast, setPortalToast] = useState('')
+  const [syncKey, setSyncKey] = useState(0)
 
   return (
     <NoticeDetailLayout activeTab="reply">
@@ -53,7 +52,6 @@ export default function ReplyDrafterTab() {
           dinMissing={dinMissing}
           rows={rows}
           summary={summary}
-          textareaRef={textareaRef}
           draftEntry={draftsByNotice[notice.id]}
           updateDraft={updateDraft}
           feedback={feedbackByNotice[notice.id]}
@@ -67,6 +65,8 @@ export default function ReplyDrafterTab() {
           setDrc03Arn={setDrc03Arn}
           generating={generating}
           setGenerating={setGenerating}
+          refining={refining}
+          setRefining={setRefining}
           copied={copied}
           setCopied={setCopied}
           showArnInput={showArnInput}
@@ -75,6 +75,8 @@ export default function ReplyDrafterTab() {
           setArnDraft={setArnDraft}
           portalToast={portalToast}
           setPortalToast={setPortalToast}
+          syncKey={syncKey}
+          setSyncKey={setSyncKey}
         />
       )}
     </NoticeDetailLayout>
@@ -86,7 +88,6 @@ function ReplyDrafterBody({
   dinMissing,
   rows,
   summary,
-  textareaRef,
   draftEntry,
   updateDraft,
   feedback,
@@ -100,6 +101,8 @@ function ReplyDrafterBody({
   setDrc03Arn,
   generating,
   setGenerating,
+  refining,
+  setRefining,
   copied,
   setCopied,
   showArnInput,
@@ -108,6 +111,8 @@ function ReplyDrafterBody({
   setArnDraft,
   portalToast,
   setPortalToast,
+  syncKey,
+  setSyncKey,
 }) {
   const handleGenerateDraft = async (customArn = drc03Arn) => {
     setGenerating(true)
@@ -117,7 +122,13 @@ function ReplyDrafterBody({
         reconciliationSummary: summary,
         drc03Arn: customArn,
       })
-      updateDraft(notice.id, res.draft, '11:52 AM')
+      const html = textToRichHtml(res.draft)
+      updateDraft(notice.id, res.draft, null, {
+        html,
+        mode: res.mode,
+        model: res.model,
+      })
+      setSyncKey((k) => k + 1)
     } catch (err) {
       console.error('Draft generation error:', err)
     } finally {
@@ -125,16 +136,43 @@ function ReplyDrafterBody({
     }
   }
 
+  const handleRefineWithGemini = async (instruction) => {
+    setRefining(true)
+    try {
+      const res = await generateDraftViaApi({
+        notice,
+        reconciliationSummary: summary,
+        drc03Arn,
+        currentDraft: draftText,
+        instruction,
+      })
+      const html = textToRichHtml(res.draft)
+      updateDraft(notice.id, res.draft, null, {
+        html,
+        mode: res.mode,
+        model: res.model,
+      })
+      setSyncKey((k) => k + 1)
+    } catch (err) {
+      console.error('Gemini refine error:', err)
+    } finally {
+      setRefining(false)
+    }
+  }
+
   // Automatically fetch draft from /api/draft on first open
   useEffect(() => {
     if (!draftEntry?.text) {
       handleGenerateDraft(drc03Arn)
+    } else {
+      setSyncKey((k) => k + 1)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [notice.id])
 
   const draftText = draftEntry?.text || ''
-  const savedAt = draftEntry?.savedAt || '11:52 AM'
+  const draftHtml = draftEntry?.html ?? (draftText ? textToRichHtml(draftText) : '')
+  const savedAt = draftEntry?.savedAt || 'just now'
 
   const checklistItems = [
     {
@@ -179,24 +217,16 @@ function ReplyDrafterBody({
     }
   }
 
-  const applyWrapFormat = (prefix, suffix = prefix) => {
-    const el = textareaRef.current
-    if (!el) return
-    const start = el.selectionStart
-    const end = el.selectionEnd
-    const selected = draftText.slice(start, end)
-    const nextText =
-      draftText.slice(0, start) + prefix + (selected || 'text') + suffix + draftText.slice(end)
-    updateDraft(notice.id, nextText)
-  }
-
   const handleSaveArn = (e) => {
     e.preventDefault()
     const cleanArn = arnDraft.trim()
     if (!cleanArn) return
     setDrc03Arn(notice.id, cleanArn)
     if (draftText.includes('[DRC-03 ARN]')) {
-      updateDraft(notice.id, draftText.replace('[DRC-03 ARN]', cleanArn))
+      const nextText = draftText.replace('[DRC-03 ARN]', cleanArn)
+      const nextHtml = draftHtml.replace('[DRC-03 ARN]', cleanArn)
+      updateDraft(notice.id, nextText, null, { html: nextHtml })
+      setSyncKey((k) => k + 1)
     }
     setChecklistItemValue(notice.id, 'drc03_arn', true)
     setShowArnInput(false)
@@ -216,41 +246,15 @@ function ReplyDrafterBody({
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-      {/* Left Column: Editable Reply Draft + Annexures */}
+      {/* Left Column: Word-Like Rich Editor + Gemini AI + Annexures */}
       <div className="lg:col-span-8 bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
-        {/* Editor Toolbar */}
+        {/* Top Document Header Bar */}
         <div className="px-4 py-2.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-white">
           <div className="flex items-center gap-2">
-            <div className="flex items-center gap-0.5 pr-2 border-r border-slate-200">
-              <button
-                type="button"
-                onClick={() => applyWrapFormat('**')}
-                className="w-7 h-7 rounded hover:bg-slate-100 text-slate-600 flex items-center justify-center cursor-pointer"
-                title="Bold selection"
-              >
-                <Bold className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => applyWrapFormat('_')}
-                className="w-7 h-7 rounded hover:bg-slate-100 text-slate-600 flex items-center justify-center cursor-pointer"
-                title="Italic selection"
-              >
-                <Italic className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => applyWrapFormat('\n• ', '')}
-                className="w-7 h-7 rounded hover:bg-slate-100 text-slate-600 flex items-center justify-center cursor-pointer"
-                title="Insert bullet"
-              >
-                <List className="w-3.5 h-3.5" />
-              </button>
-            </div>
-
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 text-[11.5px] font-medium">
-              <Sparkles className="w-3 h-3" />
-              AI draft · edited by {notice.owner_name === 'Unassigned' ? 'Priya Nair' : notice.owner_name}
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 text-[11.5px] font-semibold border border-blue-200/70">
+              <Sparkles className="w-3 h-3 text-[#2563EB]" />
+              Drafted with Gemini · edited by{' '}
+              {notice.owner_name === 'Unassigned' ? 'Priya Nair' : notice.owner_name}
             </span>
           </div>
 
@@ -266,7 +270,7 @@ function ReplyDrafterBody({
 
             <button
               type="button"
-              disabled={generating}
+              disabled={generating || refining}
               onClick={() => handleGenerateDraft(drc03Arn)}
               className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-slate-200 hover:bg-slate-50 text-slate-700 text-[12px] font-medium cursor-pointer disabled:opacity-50"
             >
@@ -282,24 +286,20 @@ function ReplyDrafterBody({
           </div>
         </div>
 
-        {/* Editable Textarea */}
-        <div className="p-5">
-          {generating && !draftText ? (
-            <div className="h-[460px] flex items-center justify-center text-sm text-slate-500 gap-2">
-              <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
-              <span>Drafting ASMT-11 reply from verified reconciliation totals...</span>
-            </div>
-          ) : (
-            <textarea
-              ref={textareaRef}
-              value={draftText}
-              onChange={(e) => updateDraft(notice.id, e.target.value)}
-              rows={24}
-              aria-label="ASMT-11 reply draft editor"
-              className="w-full min-h-[470px] resize-y text-[13.5px] leading-[1.65] text-slate-800 font-normal focus:outline-none bg-transparent"
-            />
-          )}
-        </div>
+        {/* Word-style Rich Editor + Gemini Copilot */}
+        <RichReplyEditor
+          htmlValue={draftHtml}
+          syncKey={`${notice.id}-${syncKey}`}
+          generating={generating}
+          refining={refining}
+          aiMode={draftEntry?.mode}
+          aiModel={draftEntry?.model}
+          summary={summary}
+          onContentChange={(nextPlain, nextHtml) =>
+            updateDraft(notice.id, nextPlain, null, { html: nextHtml })
+          }
+          onRefineWithGemini={handleRefineWithGemini}
+        />
 
         {/* Annexures Footer */}
         <div className="px-5 py-4 border-t border-slate-100 bg-slate-50/40">

@@ -1,3 +1,5 @@
+import { callGeminiJson } from './_gemini.js'
+
 const DRAFT_SYSTEM_PROMPT = `You are a senior Indian GST litigation and compliance specialist drafting a formal reply in Form GST ASMT-11.
 STRICT RULES:
 1. Use ONLY the exact numbers, invoice counts, vendor counts, GSTIN, reference number, DIN, and dates provided in the input JSON.
@@ -60,7 +62,13 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' })
   }
 
-  const { notice = {}, reconciliationSummary = {}, drc03Arn = '' } = req.body || {}
+  const {
+    notice = {},
+    reconciliationSummary = {},
+    drc03Arn = '',
+    currentDraft = '',
+    instruction = '',
+  } = req.body || {}
   const apiKey = process.env.GEMINI_API_KEY
 
   if (!apiKey) {
@@ -71,10 +79,6 @@ export default async function handler(req, res) {
   }
 
   try {
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
-      apiKey
-    )}`
-
     const payloadInput = {
       company: 'Vardhan Autotech Ltd',
       signatory: 'Rohit Malhotra, Senior Manager – Indirect Tax (Authorised Signatory)',
@@ -101,48 +105,30 @@ export default async function handler(req, res) {
       },
     }
 
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        system_instruction: { parts: [{ text: DRAFT_SYSTEM_PROMPT }] },
-        contents: [
-          {
-            role: 'user',
-            parts: [
-              {
-                text: `Draft the formal reply using ONLY these verified facts and totals:\n${JSON.stringify(
-                  payloadInput,
-                  null,
-                  2
-                )}`,
-              },
-            ],
-          },
-        ],
-        generationConfig: {
-          temperature: 0.2,
-          responseMimeType: 'application/json',
-        },
-      }),
+    const userPrompt = instruction
+      ? `Refine the existing draft according to this user instruction: "${instruction}"\n\nPreserve ALL verified numbers, GSTIN, DIN, and reference numbers from these facts:\n${JSON.stringify(
+          payloadInput,
+          null,
+          2
+        )}\n\nExisting Draft:\n${currentDraft}`
+      : `Draft the formal reply using ONLY these verified facts and totals:\n${JSON.stringify(
+          payloadInput,
+          null,
+          2
+        )}`
+
+    const { parsed, model } = await callGeminiJson({
+      apiKey,
+      systemPrompt: DRAFT_SYSTEM_PROMPT,
+      userText: userPrompt,
+      temperature: 0.2,
     })
 
-    if (!response.ok) {
-      throw new Error(`Gemini API HTTP ${response.status}`)
-    }
-
-    const data = await response.json()
-    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text
-    if (!rawText) {
-      throw new Error('Empty Gemini draft response')
-    }
-
-    const parsed = JSON.parse(rawText)
     if (!parsed?.draft) {
       throw new Error('Missing draft field in Gemini JSON')
     }
 
-    return res.status(200).json({ draft: parsed.draft, mode: 'gemini' })
+    return res.status(200).json({ draft: parsed.draft, mode: 'gemini', model })
   } catch (err) {
     console.error('/api/draft fallback to mock:', err?.message)
     return res.status(200).json({

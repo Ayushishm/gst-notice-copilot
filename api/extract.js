@@ -1,3 +1,5 @@
+import { callGeminiJson } from './_gemini.js'
+
 const SYSTEM_PROMPT = `You are a GST compliance extraction assistant. Extract structured fields from the provided Indian GST notice text.
 STRICT RULES:
 1. Return valid JSON ONLY, matching the exact schema below.
@@ -157,44 +159,13 @@ export default async function handler(req, res) {
   }
 
   try {
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
-      apiKey
-    )}`
-
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        system_instruction: { parts: [{ text: SYSTEM_PROMPT }] },
-        contents: [
-          {
-            role: 'user',
-            parts: [
-              {
-                text: `Filename: ${filename || 'notice.pdf'}\n\nNotice Text:\n${text.slice(0, 24000)}`,
-              },
-            ],
-          },
-        ],
-        generationConfig: {
-          temperature: 0.1,
-          responseMimeType: 'application/json',
-        },
-      }),
+    const { parsed, model } = await callGeminiJson({
+      apiKey,
+      systemPrompt: SYSTEM_PROMPT,
+      userText: `Filename: ${filename || 'notice.pdf'}\n\nNotice Text:\n${text.slice(0, 24000)}`,
+      temperature: 0.1,
     })
-
-    if (!response.ok) {
-      throw new Error(`Gemini API HTTP ${response.status}`)
-    }
-
-    const payload = await response.json()
-    const rawText = payload?.candidates?.[0]?.content?.parts?.[0]?.text
-    if (!rawText) {
-      throw new Error('Empty Gemini response')
-    }
-
-    const parsed = JSON.parse(rawText)
-    return res.status(200).json({ ...parsed, mode: 'gemini' })
+    return res.status(200).json({ ...parsed, mode: 'gemini', model })
   } catch (err) {
     console.error('/api/extract fallback to mock:', err?.message)
     return res.status(200).json(buildMockExtraction(text, filename))

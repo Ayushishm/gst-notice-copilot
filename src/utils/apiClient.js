@@ -12,11 +12,23 @@ export async function extractNoticeViaApi({ text, filename }) {
   return res.json()
 }
 
-export async function generateDraftViaApi({ notice, reconciliationSummary, drc03Arn = '' }) {
+export async function generateDraftViaApi({
+  notice,
+  reconciliationSummary,
+  drc03Arn = '',
+  currentDraft = '',
+  instruction = '',
+}) {
   const res = await fetch('/api/draft', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ notice, reconciliationSummary, drc03Arn }),
+    body: JSON.stringify({
+      notice,
+      reconciliationSummary,
+      drc03Arn,
+      currentDraft,
+      instruction,
+    }),
   })
   if (!res.ok) {
     throw new Error(`Draft generation failed (${res.status})`)

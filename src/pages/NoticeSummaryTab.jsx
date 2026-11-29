@@ -90,9 +90,12 @@ export default function NoticeSummaryTab() {
               {/* AI Summary Card */}
               <div className="rounded-xl bg-[#EEF4FF] border border-[#D4E2FD] p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                  <div className="flex items-center gap-1.5 text-[13px] font-semibold text-[#1E40AF]">
+                  <div className="flex items-center gap-2 text-[13px] font-semibold text-[#1E40AF]">
                     <Sparkles className="w-4 h-4 text-[#2563EB]" />
                     <span>AI summary</span>
+                    <span className="px-2 py-0.5 rounded-full bg-[#2563EB] text-white text-[10.5px] font-semibold">
+                      Gemini AI
+                    </span>
                   </div>
 
                   <div className="flex items-center gap-2">
