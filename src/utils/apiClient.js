@@ -48,7 +48,11 @@ export function normalizeExtractedNotice(extracted, { filename, pdfBufferUrl }) 
   const gstin = extracted.gstin || '27AAKCV4821M1Z6'
   const state = STATE_BY_PREFIX[gstin.slice(0, 2)] || 'Maharashtra'
   const form = extracted.form || 'ASMT-10'
-  const amount = Number(extracted.amount || 0)
+  const rawAmount =
+    typeof extracted.amount === 'string'
+      ? Number(extracted.amount.replace(/[^0-9.]/g, ''))
+      : Number(extracted.amount || 0)
+  const amount = Number.isFinite(rawAmount) ? rawAmount : 0
   const hasDin = Boolean(extracted.din)
 
   return {

@@ -165,6 +165,10 @@ export default async function handler(req, res) {
       userText: `Filename: ${filename || 'notice.pdf'}\n\nNotice Text:\n${text.slice(0, 24000)}`,
       temperature: 0.1,
     })
+    if (typeof parsed.amount === 'string') {
+      const numeric = Number(parsed.amount.replace(/[^0-9.]/g, ''))
+      parsed.amount = Number.isFinite(numeric) && numeric > 0 ? numeric : null
+    }
     return res.status(200).json({ ...parsed, mode: 'gemini', model })
   } catch (err) {
     console.error('/api/extract fallback to mock:', err?.message)
