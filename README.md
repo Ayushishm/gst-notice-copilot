@@ -56,4 +56,5 @@ Set `GEMINI_API_KEY` in your Vercel project environment variables if you want li
 
 ## Live URL
 
-- Pending Vercel authentication & deployment (run `npx vercel login && npx vercel --prod`).
+- **Production App:** https://assignmentt-tau.vercel.app
+- **GitHub Repository:** https://github.com/Ayushishm/gst-notice-copilot
