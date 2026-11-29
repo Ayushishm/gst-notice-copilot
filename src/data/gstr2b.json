@@ -1,0 +1,335 @@
+[
+  {
+    "vendor_gstin": "27AAJFD7781Q1Z9",
+    "invoice_no": "DPC/1043",
+    "matched_pr_invoice_no": "DPC/1043",
+    "itc_available_fy2425": 0,
+    "itc_available_later": 392450,
+    "filing_period": "Apr 2025",
+    "note": "GSTR-1 filed 18 Mar 2025 · tax paid"
+  },
+  {
+    "vendor_gstin": "06AAFCV3318H1Z2",
+    "invoice_no": "VAE/2024/2291",
+    "matched_pr_invoice_no": "VAE/2024/2291",
+    "itc_available_fy2425": 0,
+    "itc_available_later": 261000,
+    "filing_period": "Apr 2025",
+    "note": "GSTR-1 filed 11 Jan 2025 · tax paid"
+  },
+  {
+    "vendor_gstin": "27AAQFP6620D1Z5",
+    "invoice_no": "PEW/24-25/77",
+    "matched_pr_invoice_no": "PEW/24-25/077",
+    "itc_available_fy2425": 0,
+    "itc_available_later": 112800,
+    "filing_period": "Nov 2024",
+    "note": "In 2B as PEW/24-25/77 · typo in our books"
+  },
+  {
+    "vendor_gstin": "33AADCC4417R1Z8",
+    "invoice_no": "CBS/INV/9912",
+    "matched_pr_invoice_no": "CBS/INV/9912",
+    "itc_available_fy2425": 0,
+    "itc_available_later": 218900,
+    "filing_period": "Apr 2025",
+    "note": "Reported in GSTR-1 of Apr 2025"
+  },
+  {
+    "vendor_gstin": "27AAECS8871P1Z1",
+    "invoice_no": "SF/24-25/4410",
+    "matched_pr_invoice_no": "SF/24-25/4410",
+    "itc_available_fy2425": 0,
+    "itc_available_later": 146250,
+    "filing_period": "Apr 2025",
+    "note": "GSTR-1 filed 2 May 2025 · tax paid"
+  },
+  {
+    "vendor_gstin": "27AABCA5512L1Z7",
+    "invoice_no": "ASMW/24/502",
+    "matched_pr_invoice_no": "ASMW/24/502",
+    "itc_available_fy2425": 0,
+    "itc_available_later": 18300,
+    "filing_period": "Apr 2025",
+    "note": "GSTR-1 filed 19 Apr 2025 · tax paid"
+  },
+  {
+    "vendor_gstin": "27AABCA5512L1Z7",
+    "invoice_no": "ASMW/24/539",
+    "matched_pr_invoice_no": "ASMW/24/539",
+    "itc_available_fy2425": 0,
+    "itc_available_later": 24800,
+    "filing_period": "Apr 2025",
+    "note": "GSTR-1 filed 19 Apr 2025 · tax paid"
+  },
+  {
+    "vendor_gstin": "27AABCA5512L1Z7",
+    "invoice_no": "ASMW/24/502B",
+    "matched_pr_invoice_no": "ASMW/24/502B",
+    "itc_available_fy2425": 0,
+    "itc_available_later": 13200,
+    "filing_period": "Apr 2025",
+    "note": "GSTR-1 filed 19 Apr 2025 · tax paid"
+  },
+  {
+    "vendor_gstin": "27AACCC7189M1Z1",
+    "invoice_no": "CCC/24-25/884",
+    "matched_pr_invoice_no": "CCC/24-25/884",
+    "itc_available_fy2425": 0,
+    "itc_available_later": 24700,
+    "filing_period": "Apr 2025",
+    "note": "GSTR-1 filed 22 Apr 2025 · tax paid"
+  },
+  {
+    "vendor_gstin": "27AACCC7189M1Z1",
+    "invoice_no": "CCC/24-25/910",
+    "matched_pr_invoice_no": "CCC/24-25/910",
+    "itc_available_fy2425": 0,
+    "itc_available_later": 19400,
+    "filing_period": "Apr 2025",
+    "note": "GSTR-1 filed 22 Apr 2025 · tax paid"
+  },
+  {
+    "vendor_gstin": "27AACCC7189M1Z1",
+    "invoice_no": "CCC/24-25/884B",
+    "matched_pr_invoice_no": "CCC/24-25/884B",
+    "itc_available_fy2425": 0,
+    "itc_available_later": 17900,
+    "filing_period": "Apr 2025",
+    "note": "GSTR-1 filed 22 Apr 2025 · tax paid"
+  },
+  {
+    "vendor_gstin": "06AAECM3490P1Z3",
+    "invoice_no": "MAS/24/1120",
+    "matched_pr_invoice_no": "MAS/24/1120",
+    "itc_available_fy2425": 0,
+    "itc_available_later": 21300,
+    "filing_period": "Apr 2025",
+    "note": "GSTR-1 filed 6 May 2025 · tax paid"
+  },
+  {
+    "vendor_gstin": "06AAECM3490P1Z3",
+    "invoice_no": "MAS/24/1148",
+    "matched_pr_invoice_no": "MAS/24/1148",
+    "itc_available_fy2425": 0,
+    "itc_available_later": 22400,
+    "filing_period": "Apr 2025",
+    "note": "GSTR-1 filed 6 May 2025 · tax paid"
+  },
+  {
+    "vendor_gstin": "06AAECM3490P1Z3",
+    "invoice_no": "MAS/24/1120B",
+    "matched_pr_invoice_no": "MAS/24/1120B",
+    "itc_available_fy2425": 0,
+    "itc_available_later": 15500,
+    "filing_period": "Apr 2025",
+    "note": "GSTR-1 filed 6 May 2025 · tax paid"
+  },
+  {
+    "vendor_gstin": "33AAEFH8812N1Z9",
+    "invoice_no": "HDC/24-25/661",
+    "matched_pr_invoice_no": "HDC/24-25/661",
+    "itc_available_fy2425": 0,
+    "itc_available_later": 16800,
+    "filing_period": "Apr 2025",
+    "note": "GSTR-1 filed 28 Apr 2025 · tax paid"
+  },
+  {
+    "vendor_gstin": "33AAEFH8812N1Z9",
+    "invoice_no": "HDC/24-25/695",
+    "matched_pr_invoice_no": "HDC/24-25/695",
+    "itc_available_fy2425": 0,
+    "itc_available_later": 17300,
+    "filing_period": "Apr 2025",
+    "note": "GSTR-1 filed 28 Apr 2025 · tax paid"
+  },
+  {
+    "vendor_gstin": "33AAEFH8812N1Z9",
+    "invoice_no": "HDC/24-25/661B",
+    "matched_pr_invoice_no": "HDC/24-25/661B",
+    "itc_available_fy2425": 0,
+    "itc_available_later": 12100,
+    "filing_period": "Apr 2025",
+    "note": "GSTR-1 filed 28 Apr 2025 · tax paid"
+  },
+  {
+    "vendor_gstin": "27AADCS1209R1Z6",
+    "invoice_no": "SBS/24/304",
+    "matched_pr_invoice_no": "SBS/24/304",
+    "itc_available_fy2425": 0,
+    "itc_available_later": 19300,
+    "filing_period": "Apr 2025",
+    "note": "GSTR-1 filed 9 May 2025 · tax paid"
+  },
+  {
+    "vendor_gstin": "27AADCS1209R1Z6",
+    "invoice_no": "SBS/24/304B",
+    "matched_pr_invoice_no": "SBS/24/304B",
+    "itc_available_fy2425": 0,
+    "itc_available_later": 13900,
+    "filing_period": "Apr 2025",
+    "note": "GSTR-1 filed 9 May 2025 · tax paid"
+  },
+  {
+    "vendor_gstin": "06AABCF9023E1Z8",
+    "invoice_no": "FSC/24-25/719",
+    "matched_pr_invoice_no": "FSC/24-25/719",
+    "itc_available_fy2425": 0,
+    "itc_available_later": 17100,
+    "filing_period": "Apr 2025",
+    "note": "GSTR-1 filed 25 Apr 2025 · tax paid"
+  },
+  {
+    "vendor_gstin": "06AABCF9023E1Z8",
+    "invoice_no": "FSC/24-25/742",
+    "matched_pr_invoice_no": "FSC/24-25/742",
+    "itc_available_fy2425": 0,
+    "itc_available_later": 16800,
+    "filing_period": "Apr 2025",
+    "note": "GSTR-1 filed 25 Apr 2025 · tax paid"
+  },
+  {
+    "vendor_gstin": "06AABCF9023E1Z8",
+    "invoice_no": "FSC/24-25/719B",
+    "matched_pr_invoice_no": "FSC/24-25/719B",
+    "itc_available_fy2425": 0,
+    "itc_available_later": 12400,
+    "filing_period": "Apr 2025",
+    "note": "GSTR-1 filed 25 Apr 2025 · tax paid"
+  },
+  {
+    "vendor_gstin": "27AAECK4481G1Z2",
+    "invoice_no": "KIA/24/529",
+    "matched_pr_invoice_no": "KIA/24/529",
+    "itc_available_fy2425": 0,
+    "itc_available_later": 27400,
+    "filing_period": "Apr 2025",
+    "note": "GSTR-1 filed 14 May 2025 · tax paid"
+  },
+  {
+    "vendor_gstin": "29AABCB3371J1Z4",
+    "invoice_no": "BTPL/24/982",
+    "matched_pr_invoice_no": "BTPL/24/982",
+    "itc_available_fy2425": 0,
+    "itc_available_later": 24100,
+    "filing_period": "Apr 2025",
+    "note": "GSTR-1 filed 16 May 2025 · tax paid"
+  },
+  {
+    "vendor_gstin": "24AAECV6610K1Z5",
+    "invoice_no": "VPS/25/114",
+    "matched_pr_invoice_no": "VPS/25/114",
+    "itc_available_fy2425": 0,
+    "itc_available_later": 22900,
+    "filing_period": "Apr 2025",
+    "note": "GSTR-1 filed 18 May 2025 · tax paid"
+  },
+  {
+    "vendor_gstin": "27AABCN7742B1Z7",
+    "invoice_no": "NWH/25/208",
+    "matched_pr_invoice_no": "NWH/25/208",
+    "itc_available_fy2425": 0,
+    "itc_available_later": 28400,
+    "filing_period": "Apr 2025",
+    "note": "GSTR-1 filed 20 May 2025 · tax paid"
+  },
+  {
+    "vendor_gstin": "29AADCP2291L1Z0",
+    "invoice_no": "PPM/25/331",
+    "matched_pr_invoice_no": "PPM/25/331",
+    "itc_available_fy2425": 0,
+    "itc_available_later": 24300,
+    "filing_period": "Apr 2025",
+    "note": "GSTR-1 filed 22 May 2025 · tax paid"
+  },
+  {
+    "vendor_gstin": "33AAECC5519Q1Z2",
+    "invoice_no": "CPVL/24-25/812",
+    "matched_pr_invoice_no": "CPVL/24-25/812",
+    "itc_available_fy2425": 0,
+    "itc_available_later": 162400,
+    "filing_period": "Apr 2025",
+    "note": "Reported in GSTR-1 of Apr 2025"
+  },
+  {
+    "vendor_gstin": "33AAECC5519Q1Z2",
+    "invoice_no": "CPVL/24-25/894",
+    "matched_pr_invoice_no": "CPVL/24-25/894",
+    "itc_available_fy2425": 0,
+    "itc_available_later": 118600,
+    "filing_period": "Apr 2025",
+    "note": "Reported in GSTR-1 of Apr 2025"
+  },
+  {
+    "vendor_gstin": "27AABCT9934H1Z6",
+    "invoice_no": "TIL/24-25/442",
+    "matched_pr_invoice_no": "TIL/24-25/442",
+    "itc_available_fy2425": 0,
+    "itc_available_later": 108400,
+    "filing_period": "Apr 2025",
+    "note": "Reported in GSTR-1 of May 2025"
+  },
+  {
+    "vendor_gstin": "27AABCT9934H1Z6",
+    "invoice_no": "TIL/24-25/489",
+    "matched_pr_invoice_no": "TIL/24-25/489",
+    "itc_available_fy2425": 0,
+    "itc_available_later": 87400,
+    "filing_period": "Apr 2025",
+    "note": "Reported in GSTR-1 of May 2025"
+  },
+  {
+    "vendor_gstin": "27AABCK5519L1Z8",
+    "invoice_no": "KSC/24-25/88",
+    "matched_pr_invoice_no": "KSC-24-25-088",
+    "itc_available_fy2425": 0,
+    "itc_available_later": 46200,
+    "filing_period": "Jun 2024",
+    "note": "In 2B as KSC/24-25/88 · prefix typo in our books"
+  },
+  {
+    "vendor_gstin": "27AABCK5519L1Z8",
+    "invoice_no": "KSC/24-25/102",
+    "matched_pr_invoice_no": "KSC-24-25-102",
+    "itc_available_fy2425": 0,
+    "itc_available_later": 31400,
+    "filing_period": "Jun 2024",
+    "note": "In 2B as KSC/24-25/102 · prefix typo in our books"
+  },
+  {
+    "vendor_gstin": "33AAECS1192Q1Z4",
+    "invoice_no": "SPE/2024/419",
+    "matched_pr_invoice_no": "SPE/24/419",
+    "itc_available_fy2425": 0,
+    "itc_available_later": 68500,
+    "filing_period": "Sep 2024",
+    "note": "In 2B as SPE/2024/419 · year format mismatch"
+  },
+  {
+    "vendor_gstin": "27AAECW8821D1Z2",
+    "invoice_no": "WTRS/0912",
+    "matched_pr_invoice_no": "WTRS/912",
+    "itc_available_fy2425": 0,
+    "itc_available_later": 41300,
+    "filing_period": "Nov 2024",
+    "note": "In 2B as WTRS/0912 · leading zero mismatch"
+  },
+  {
+    "vendor_gstin": "27AAECW8821D1Z2",
+    "invoice_no": "WTRS/0945",
+    "matched_pr_invoice_no": "WTRS/945",
+    "itc_available_fy2425": 0,
+    "itc_available_later": 24500,
+    "filing_period": "Nov 2024",
+    "note": "In 2B as WTRS/0945 · leading zero mismatch"
+  },
+  {
+    "vendor_gstin": "20AABCJ4490P1Z7",
+    "invoice_no": "JAC/25/0071",
+    "matched_pr_invoice_no": "JAC/25/71",
+    "itc_available_fy2425": 0,
+    "itc_available_later": 50500,
+    "filing_period": "Jan 2025",
+    "note": "In 2B as JAC/25/0071 · typo in our books"
+  }
+]
